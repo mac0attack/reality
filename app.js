@@ -129,8 +129,10 @@
     const title = element(tag, className);
     let seed = 2166136261;
     for (const character of key) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619) >>> 0;
+    let word;
     for (const character of text) {
-      if (/\s/.test(character)) { title.append(document.createTextNode(character)); continue; }
+      if (/\s/.test(character)) { title.append(document.createTextNode(character)); word = null; continue; }
+      if (!word) { word = element('span', 'cast-word'); title.append(word); }
       seed = Math.imul(seed ^ character.charCodeAt(0), 16777619) >>> 0;
       const letter = element('span', 'cast-letter', character);
       letter.style.setProperty('--letter-angle', ((seed & 255) / 255 * 22 - 11).toFixed(1) + 'deg');
@@ -140,7 +142,7 @@
       letter.style.setProperty('--letter-hot-y', (68 + ((seed >>> 8) % 19)) + '%');
       letter.style.setProperty('--letter-glint-phase', (seed % 360) + 'deg');
       letter.style.backgroundPosition = `0 0,${seed % 100}% ${(seed >>> 8) % 100}%,0 0`;
-      title.append(letter);
+      word.append(letter);
     }
     return title;
   }

@@ -163,7 +163,10 @@
       color:var(--emboss-ink);
       text-transform:uppercase;
     }
+    /* Isolate WebKit text clipping without wrapping between individual letters. */
+    .cast-word { display:inline-block; max-width:100%; }
     .cast-letter {
+      display:inline-block;
       color:var(--emboss-ink);
       --stamp-angle:calc(var(--scene-light-angle) + var(--letter-angle,0deg));
       --letter-rim:color-mix(in srgb,var(--stamp-rim) var(--letter-polish,100%),var(--metal-shadow));
