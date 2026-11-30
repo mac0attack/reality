@@ -1,0 +1,47 @@
+name: Refresh franchise catalog
+on:
+  schedule:
+    - cron: "17 10 * * *"
+    - cron: "47 9 1 * *"
+  workflow_dispatch:
+    inputs:
+      discover:
+        description: Discover new franchise editions as well as refreshing episodes
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: refresh-catalog
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tvmaze-index
+          key: tvmaze-${{ github.run_id }}
+          restore-keys: tvmaze-
+      - name: Refresh episodes or discover new editions
+        env:
+          DISCOVER: ${{ github.event.schedule == '47 9 1 * *' || (github.event_name == 'workflow_dispatch' && inputs.discover) }}
+        run: |
+          args=()
+          if [ "$DISCOVER" = "true" ]; then args+=(--discover); fi
+          python scripts/refresh_catalog.py --cache "${{ runner.temp }}/tvmaze-index" "${args[@]}"
+      - run: python -m unittest discover -s tests -p "test_*.py"
+      - run: node --test tests/*.test.cjs
+      - name: Publish refreshed data
+        run: |
+          if ! git diff --quiet -- catalog.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add catalog.json
+            git commit -m "Refresh franchise streaming catalog"
+            git push
+          fi

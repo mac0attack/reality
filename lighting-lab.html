@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lighting studies - Married at First Watch</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; background:#151411; color:#eee9de; font-family:system-ui,sans-serif; }
+    header { padding:1rem 1.5rem; border-bottom:1px solid #504b41; }
+    h1 { font-size:1rem; font-weight:500; margin:0 0 .5rem; }
+    p { font-size:.8rem; color:#b0a89a; margin:.4rem 0; line-height:1.5; }
+    nav { display:flex; flex-wrap:wrap; gap:.5rem; margin:.7rem 0; }
+    button,a { color:inherit; font:inherit; font-size:.75rem; }
+    button { background:#24221d; border:1px solid #504b41; padding:.5rem .7rem; cursor:pointer; }
+    button[aria-pressed="true"] { border-color:#cba34e; color:#f0d59b; }
+    button:disabled { opacity:.4; cursor:default; }
+    :focus-visible { outline:2px solid #cba34e; outline-offset:3px; }
+    iframe { display:block; width:100%; height:calc(100vh - 180px); min-height:500px; border:0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lighting studies</h1>
+    <p>One moving key light with stationary fill. It travels clockwise; the selected 8-second version keeps a near-still drift between major moves. These controls change only this preview.</p>
+    <nav aria-label="Lighting examples">
+      <button data-mode="corners-5" aria-pressed="false">1. Every 5 seconds</button>
+      <button data-mode="corners-8" aria-pressed="true">2. Every 8 seconds + gentle drift</button>
+      <button data-mode="corners-12" aria-pressed="false">3. Every 12 seconds</button>
+      <button data-mode="interaction" aria-pressed="false">4. On interaction only</button>
+      <button id="advance-light" disabled>Next corner</button>
+    </nav>
+    <p id="timing" role="status">3.2-second glide, then 4.8 seconds of drift at 4% of the main travel speed. A complete clockwise circuit takes 32 seconds.</p>
+    <a href="index.html">Back to the regular preview</a>
+  </header>
+  <iframe id="preview" src="index.html?lighting=corners-8" title="Live schedule with selected lighting effect"></iframe>
+  <script>
+    const frame = document.getElementById('preview');
+    let selectedMode = 'corners-8';
+    frame.addEventListener('load', () => {
+      if (frame.contentDocument?.body.dataset.lightingMode !== selectedMode) {
+        frame.contentWindow.postMessage({ type:'lighting-preview', mode:selectedMode }, location.origin);
+      }
+    });
+    const timing = {
+      'corners-5': '2-second glide, 3-second pause per corner. A complete clockwise circuit takes 20 seconds.',
+      'corners-8': '3.2-second glide, then 4.8 seconds of drift at 4% of the main travel speed. A complete clockwise circuit takes 32 seconds.',
+      'corners-12': '4.8-second glide, 7.2-second pause per corner. A complete clockwise circuit takes 48 seconds.',
+      interaction: 'A 1.8-second glide to the next corner, then a complete stop until you interact again.'
+    };
+    document.querySelectorAll('[data-mode]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedMode = button.dataset.mode;
+        document.querySelectorAll('[data-mode]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        document.getElementById('timing').textContent = timing[button.dataset.mode];
+        document.getElementById('advance-light').disabled = button.dataset.mode !== 'interaction';
+        frame.contentWindow.postMessage({ type:'lighting-preview', mode:button.dataset.mode }, location.origin);
+      });
+    });
+    document.getElementById('advance-light').addEventListener('click', () => {
+      frame.contentWindow.postMessage({ type:'lighting-step' }, location.origin);
+    });
+  </script>
+</body>
+</html>

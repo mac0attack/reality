@@ -1,0 +1,48 @@
+{
+  "source": "https://www.peacocktv.com/blog/how-to-stream-the-traitors-international-seasons-in-the-us",
+  "shows": [
+    {
+      "name": "The Traitors",
+      "country": "AU",
+      "provider": "Peacock",
+      "market": "US",
+      "seasonReleases": {"3": "2026-11-20"}
+    },
+    {
+      "name": "The Celebrity Traitors",
+      "country": "GB",
+      "provider": "Peacock",
+      "market": "US",
+      "seasonReleases": {"2": "2026-11-20"}
+    },
+    {
+      "name": "The Traitors",
+      "country": "GB",
+      "provider": "Peacock",
+      "market": "US",
+      "seasonReleases": {}
+    },
+    {
+      "name": "The Traitors Canada",
+      "country": "CA",
+      "provider": "Peacock",
+      "market": "US",
+      "seasonReleases": {}
+    },
+    {
+      "name": "The Traitors NZ",
+      "country": "NZ",
+      "provider": "Peacock",
+      "market": "US",
+      "seasonReleases": {}
+    },
+    {
+      "name": "Love Island",
+      "country": "GB",
+      "provider": "Hulu",
+      "market": "US",
+      "seasonReleases": {},
+      "source": "https://www.businessinsider.com/guides/streaming/where-to-watch-love-island-stream-all-series"
+    }
+  ]
+}
