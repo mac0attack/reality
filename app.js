@@ -9,6 +9,11 @@
   let weekStart = core.addDays(today, -core.parseDate(today).getUTCDay());
   let catalog = [];
   let providerFilter = '';
+  let renderedShows = null;
+  let renderedCalendarShows = null;
+  let renderedWeekStart = '';
+  const sameShows = (previous, current) => previous && previous.length === current.length &&
+    previous.every((show, index) => show === current[index]);
   let storage;
   try {
     storage = window.localStorage;
@@ -175,12 +180,12 @@
           link.className = 'cast-bubble';
           cast.append(link);
         });
-        const glints = element('span', 'metal-microglints');
-        glints.setAttribute('aria-hidden', 'true');
-        details.append(glints);
         if (!people.length) cast.textContent = 'Cast not listed by TVMaze.';
       } catch { cast.textContent = 'Cast unavailable; reopen to retry.'; delete details.dataset.castLoaded; }
     });
+    const glints = element('span', 'metal-microglints');
+    glints.setAttribute('aria-hidden', 'true');
+    details.append(glints);
     const shell = element('div', 'metal-shell');
     shell.append(details);
     return shell;
@@ -220,32 +225,40 @@
     const franchiseFilter = $('show-filter').value;
     const visible = selected.filter(show => (!providerFilter || show.streaming?.provider === providerFilter) &&
       (!franchiseFilter || show.franchise === franchiseFilter));
-    $('shows-grid').replaceChildren(...visible.map(renderCard));
-    if (!visible.length) $('shows-grid').append(element('p', 'hint', 'No selected shows match. Find a show to add or restore defaults.'));
+    if (!$('tab-shows').hidden && !sameShows(renderedShows, visible)) {
+      $('shows-grid').replaceChildren(...visible.map(renderCard));
+      if (!visible.length) $('shows-grid').append(element('p', 'hint', 'No selected shows match. Find a show to add or restore defaults.'));
+      renderedShows = visible;
+    }
     $('week-label').textContent = `${formatDate(weekStart)} - ${formatDate(core.addDays(weekStart, 6))}`;
-    const days = dayNames.map((name, index) => {
-      const date = core.addDays(weekStart, index);
-      const day = element('div', 'day' + (date === today ? ' today' : ''));
-      day.append(element('div', 'day-name', `${name} ${date.slice(5).replace('-', '/')}`));
-      return day;
-    });
-    visible.forEach(show => {
-      const batches = new Map();
-      core.calendarEntries(show, weekStart, today).forEach(ep => {
-        const key = `${ep.date}-${ep.season}`;
-        if (!batches.has(key)) batches.set(key, []);
-        batches.get(key).push(ep);
+    if (!$('tab-schedule').hidden &&
+        (renderedWeekStart !== weekStart || !sameShows(renderedCalendarShows, visible))) {
+      const days = dayNames.map((name, index) => {
+        const date = core.addDays(weekStart, index);
+        const day = element('div', 'day' + (date === today ? ' today' : ''));
+        day.append(element('div', 'day-name', `${name} ${date.slice(5).replace('-', '/')}`));
+        return day;
       });
-      batches.forEach(episodes => {
-        const ep = { ...episodes[0] };
-        if (episodes.length > 1) ep.batchLabel = `S${ep.season}: ${episodes.length} episodes streaming`;
-        days[core.parseDate(ep.date).getUTCDay()].append(renderSlot(show, ep));
+      visible.forEach(show => {
+        const batches = new Map();
+        core.calendarEntries(show, weekStart, today).forEach(ep => {
+          const key = `${ep.date}-${ep.season}`;
+          if (!batches.has(key)) batches.set(key, []);
+          batches.get(key).push(ep);
+        });
+        batches.forEach(episodes => {
+          const ep = { ...episodes[0] };
+          if (episodes.length > 1) ep.batchLabel = `S${ep.season}: ${episodes.length} episodes streaming`;
+          days[core.parseDate(ep.date).getUTCDay()].append(renderSlot(show, ep));
+        });
       });
-    });
-    days.forEach(day => {
-      if (!day.querySelector('.day-slot')) day.append(element('div', 'empty-day', '\u2014'));
-    });
-    $('week-grid').replaceChildren(...days);
+      days.forEach(day => {
+        if (!day.querySelector('.day-slot')) day.append(element('div', 'empty-day', '\u2014'));
+      });
+      $('week-grid').replaceChildren(...days);
+      renderedCalendarShows = visible;
+      renderedWeekStart = weekStart;
+    }
     const providers = [...new Set(selected.map(show => show.streaming?.provider).filter(Boolean))].sort();
     if (providerFilter && !providers.includes(providerFilter)) {
       providerFilter = '';
@@ -373,6 +386,7 @@
         tab.setAttribute('aria-selected', String(active));
         $('tab-' + tab.dataset.tab).hidden = !active;
       });
+      render();
     });
   });
   $('previous-week').addEventListener('click', () => { weekStart = core.addDays(weekStart, -7); render(); });
